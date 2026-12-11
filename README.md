@@ -1,6 +1,6 @@
 # Tdarr-Intel_Arc_HEVC_Transcode
 
-Tdarr classic plugin: Intel Arc/QSV transcode of non-HEVC video to 8-bit HEVC in MKV, downscaled to fit 720p. Skips files already HEVC. Targets a bitrate derived from the source so output doesn't grow larger than the input.
+Tdarr classic plugin: Intel Arc/QSV transcode of non-HEVC video to 8-bit HEVC in MKV, downscaled to fit 720p. Targets a bitrate derived from the source so output doesn't grow larger than the input.
 
 Settings are documented in the plugin's tooltips inside Tdarr.
 
