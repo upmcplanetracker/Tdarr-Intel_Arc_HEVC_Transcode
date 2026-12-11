@@ -2,7 +2,8 @@
  * Tdarr classic plugin: Intel QSV -> MKV + 8-bit HEVC, capped at maxWidth x maxHeight.
  *
  * Rules:
- *  - already HEVC (any resolution/container) -> skipped
+ *  - already HEVC and within maxWidth x maxHeight -> skipped
+ *  - HEVC larger than the cap                     -> re-encoded as HEVC, downscaled
  *  - video bitrate already <= minKbps         -> skipped (re-encode would only grow it)
  *  - anything else                             -> 8-bit QSV HEVC encode into MKV (downscaled to fit maxWidth x maxHeight)
  *  - rate control: bitrate-targeted VBR derived from the source bitrate (bitrateRatio > 0),
@@ -13,13 +14,13 @@
 const details = () => ({
     id: 'Tdarr_Plugin_local_QSV_HEVC_MKV_720p',
     Stage: 'Pre-processing',
-    Name: 'Intel QSV: MKV + 8-bit HEVC + max 720p (Skip HEVC)',
+    Name: 'Intel QSV: MKV + 8-bit HEVC + max 720p (Skip HEVC within cap)',
     Type: 'Video',
     Operation: 'Transcode',
-    Description: 'Skips files already encoded in HEVC. Converts non-HEVC video to MKV/8-bit HEVC with Intel QSV, '
+    Description: 'Skips HEVC already within the size cap. Converts other video (and oversized HEVC) to MKV/8-bit HEVC with Intel QSV, '
         + 'downscales to fit 1280x720, targets a bitrate derived from the source so output cannot balloon, '
         + 'and copies audio/subs.\n\n',
-    Version: '2.04',
+    Version: '2.05',
     Tags: 'pre-processing,ffmpeg,video only,h265,intel qsv,configurable',
 
     Inputs: [
@@ -130,7 +131,7 @@ const HW_DECODE_8BIT_ONLY = ['h264', 'mpeg2video'];
 
 /** Rough bitrate HEVC needs for equal quality, relative to the source codec. */
 const CODEC_EFFICIENCY = {
-    h264: 0.6, mpeg2video: 0.35, mpeg4: 0.45, vc1: 0.55, vp9: 0.9, av1: 1.0,
+    h264: 0.6, mpeg2video: 0.35, mpeg4: 0.45, vc1: 0.55, vp9: 0.9, av1: 1.0, hevc: 1.0,
 };
 
 /**
@@ -184,16 +185,16 @@ const plugin = (file, librarySettings, inputs, otherArguments) => {
 
     response.infoLog += `Source: ${video.codec_name} ${w}x${h}, container ${file.container}\n`;
 
-    // Skip all HEVC files regardless of resolution or container.
-    if (codec === 'hevc') {
-        response.infoLog += 'Already HEVC, skipping.\n';
-        return response;
-    }
-
     const ratio = w > 0 && h > 0 ? Math.min(maxW / w, maxH / h) : 1;
     const needScale = ratio < 1;
     const outW = needScale ? even(w * ratio) : w;
     const outH = needScale ? even(h * ratio) : h;
+
+    // Skip HEVC that already fits the cap (any container); oversized HEVC is downscaled and re-encoded.
+    if (codec === 'hevc' && !needScale) {
+        response.infoLog += 'Already HEVC within size cap, skipping.\n';
+        return response;
+    }
 
     // Shared mapping: first real video, all audio/subs/attachments; drops data streams & cover-art video.
     const map = '-map 0:V:0 -map 0:a? -map 0:s? -map 0:t?';
