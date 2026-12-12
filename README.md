@@ -18,4 +18,4 @@ MIT for my own changes only. The original code from [cybr1d-cybr1d/Tdarr-Intel_A
 
 ## Hobby project
 
-I'm a hobbyist. This isn't meant for sale, and I never intend to make money from this fork.
+I'm a hobbyist. This isn't meant for sale, and I never intend to make money from this fork. No thanks needed: I'm not doing this for attention.
