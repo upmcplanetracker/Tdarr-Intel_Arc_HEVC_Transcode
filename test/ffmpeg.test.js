@@ -114,3 +114,19 @@ test('truncated source encodes with exit 0 but is rejected before replacing the 
     const out = encode('cut.mkv');
     assert.throws(() => plugin(out, {}, {}, { originalLibraryFile: scan(at('cut.mkv')) }), /Original kept/);
 });
+
+test('damaged video with intact audio encodes with exit 0 but is rejected', opts, () => {
+    ff('-f', 'lavfi', '-i', 'testsrc2=s=1920x1080:d=12', '-f', 'lavfi', '-i', 'sine=d=12', '-c:v', 'libx264',
+        '-preset', 'ultrafast', '-b:v', '4M', '-c:a', 'aac', at('av.mp4'));
+    const probe = scan(at('av.mp4'));
+    // Blank every video packet but the first; the index and all audio packets stay intact. With this few
+    // frames ffprobe reports the container's duration for the output's video stream.
+    const packets = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries',
+        'packet=pos,size', '-of', 'json', at('av.mp4')])).packets;
+    const buf = fs.readFileSync(at('av.mp4'));
+    packets.slice(1).forEach((p) => buf.fill(0, Number(p.pos), Number(p.pos) + Number(p.size)));
+    fs.writeFileSync(at('avcut.mp4'), buf);
+    const out = encode('avcut.mp4');
+    assert.ok(Math.abs(Number(out.ffProbeData.format.duration) - Number(probe.ffProbeData.format.duration)) < 1);
+    assert.throws(() => plugin(out, {}, {}, { originalLibraryFile: scan(at('avcut.mp4')) }), /Original kept/);
+});
