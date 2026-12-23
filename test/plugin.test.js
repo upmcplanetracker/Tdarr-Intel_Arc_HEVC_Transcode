@@ -133,6 +133,19 @@ test('shortened output throws; matching output and first pass do not', () => {
     assert.equal(run(original, {}, other).processFile, true);
 });
 
+test('lost picture with complete audio throws, although container and stream durations still match', () => {
+    const original = file([video({ duration: '3600' })], { _id: '/lib/a.mp4' });
+    const encoded = (DURATION) => file(
+        [video({ codec_name: 'hevc', width: 1280, height: 720, duration: '3600', tags: { DURATION } })],
+        { _id: '/cache/a.mkv' },
+    );
+    const again = (f, o = original) => run(f, {}, { originalLibraryFile: o });
+    assert.throws(() => again(encoded('00:30:00.000000000')), /Output is 1800\.0s but the original is 3600\.0s/);
+    assert.throws(() => again(encoded('00:00:00.000000000')), /stream is empty/);
+    assert.throws(() => again(encoded('00:00:00.000000000'), file([video()], { _id: '/lib/a.mkv' })), /stream is empty/);
+    assert.equal(again(encoded('00:59:59.500000000')).processFile, false);
+});
+
 test('changed source and existing sibling .mkv throw before any work', (t) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tdarr-'));
     t.after(() => fs.rmSync(dir, { recursive: true }));

@@ -12,6 +12,9 @@
  *    (only formats MKV cannot hold are converted: mov_text/eia_608 -> srt, pcm_bluray etc. -> PCM)
  *  - skip  = file deliberately left as is; throw = Tdarr marks it errored and keeps the original
  *
+ * v2.08: shortened-output check compares the video stream itself, so an encode that lost (part of) the
+ *        picture but kept the full audio no longer replaces the original.
+ *
  * v2.07: fail closed on bad inputs, failed scans, changed sources, name collisions and shortened
  *        output; fix odd-cap re-encode loop, poster-as-main-video, stale BPS tags, rotated and
  *        interlaced sources, and streams MKV cannot hold.
@@ -32,7 +35,7 @@ const details = () => ({
     Description: 'Skips HEVC already within the size cap. Converts other video (and oversized HEVC) to MKV/8-bit HEVC with Intel QSV, '
         + 'downscales to fit 1280x720, targets a bitrate derived from the source so output cannot balloon, '
         + 'and copies audio/subs.\n\n',
-    Version: '2.07',
+    Version: '2.08',
     Tags: 'pre-processing,ffmpeg,video only,h265,intel qsv,configurable',
 
     Inputs: [
@@ -246,13 +249,17 @@ const sideData = (stream, pattern) => (stream.side_data_list || [])
 const rotationOf = (video) => toNum(sideData(video, /display matrix/i).rotation, 0)
     || toNum((video.tags || {}).rotate, 0);
 
-/** Stream duration in seconds from ffprobe or the MKV DURATION tag; 0 if unknown. */
+/**
+ * Stream duration in seconds; null if unknown, 0 if the stream is known to be empty.
+ * The MKV DURATION tag goes first: Matroska has no per-stream duration field, and for some files
+ * ffprobe reports the container's duration (i.e. the audio's) as the video stream's.
+ */
 const streamDuration = (stream) => {
-    const direct = toNum(stream.duration, 0);
-    if (direct > 0) return direct;
     const tags = stream.tags || {};
     const m = /^(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(tags.DURATION || tags['DURATION-eng'] || '');
-    return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0;
+    if (m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+    const direct = toNum(stream.duration, 0);
+    return direct > 0 ? direct : null;
 };
 
 /**
@@ -265,8 +272,11 @@ const assertNotShortened = (file, otherArguments) => {
 
     const oldVideo = pickVideo(original.ffProbeData.streams || []);
     const newVideo = pickVideo(file.ffProbeData.streams);
-    let before = oldVideo ? streamDuration(oldVideo) : 0;
-    let after = newVideo ? streamDuration(newVideo) : 0;
+    let before = oldVideo ? streamDuration(oldVideo) : null;
+    let after = newVideo ? streamDuration(newVideo) : null;
+    if (after === 0) {
+        throw new Error('Output video stream is empty: source video is probably damaged. Original kept.');
+    }
     if (!(before > 0 && after > 0)) {
         before = toNum(probeFormat(original).duration, 0);
         after = toNum(probeFormat(file).duration, 0);
