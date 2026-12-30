@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { details, plugin } = require('../Tdarr_Plugin_jsrv_Intel_Arc_HEVC_Transcode.js');
+const { details, plugin } = require('../Tdarr_Plugin_local_QSV_HEVC_MKV_720p.js');
 
 /** H.264 1080p stream with overrides. */
 const video = (o = {}) => ({
@@ -159,6 +159,18 @@ test('changed source and existing sibling .mkv throw before any work', (t) => {
     fs.writeFileSync(path.join(dir, 'a.mkv'), 'other');
     assert.throws(() => run(f), /already exists/);
     assert.equal(run(f, {}, {}, { folderToFolderConversion: true }).processFile, true);
+});
+
+test('output without a video stream throws, unless the original had none either', () => {
+    const audio = { index: 0, codec_type: 'audio', codec_name: 'aac' };
+    const out = file([audio], { _id: '/cache/a.mkv' });
+    const other = (streams) => ({ originalLibraryFile: file(streams, { _id: '/lib/a.mkv' }) });
+    assert.throws(() => run(out, {}, other([video(), audio])), /no video stream/);
+    assert.equal(run(out, {}, other([audio])).processFile, false);
+});
+
+test('the file is named after the plugin id, as Tdarr loads <id>.js', () => {
+    assert.ok(fs.existsSync(path.join(__dirname, '..', `${details().id}.js`)));
 });
 
 test('every input has a valid default', () => {

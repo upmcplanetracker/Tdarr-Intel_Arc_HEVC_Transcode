@@ -8,7 +8,7 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { plugin } = require('../Tdarr_Plugin_jsrv_Intel_Arc_HEVC_Transcode.js');
+const { plugin } = require('../Tdarr_Plugin_local_QSV_HEVC_MKV_720p.js');
 
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
 if (!hasFfmpeg && process.env.CI) throw new Error('ffmpeg is required in CI');
