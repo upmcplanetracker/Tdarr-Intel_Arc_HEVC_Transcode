@@ -12,6 +12,8 @@
  *    (only formats MKV cannot hold are converted: mov_text/eia_608 -> srt, pcm_bluray etc. -> PCM)
  *  - skip  = file deliberately left as is; throw = Tdarr marks it errored and keeps the original
  *
+ * v2.09: no change to the plugin; Trivy scans the repo on every change and once a week.
+ *
  * v2.08: shortened-output check compares the video stream itself, so an encode that lost (part of) the
  *        picture but kept the full audio no longer replaces the original.
  *
@@ -35,7 +37,7 @@ const details = () => ({
     Description: 'Skips HEVC already within the size cap. Converts other video (and oversized HEVC) to MKV/8-bit HEVC with Intel QSV, '
         + 'downscales to fit 1280x720, targets a bitrate derived from the source so output cannot balloon, '
         + 'and copies audio/subs.\n\n',
-    Version: '2.08',
+    Version: '2.09',
     Tags: 'pre-processing,ffmpeg,video only,h265,intel qsv,configurable',
 
     Inputs: [
