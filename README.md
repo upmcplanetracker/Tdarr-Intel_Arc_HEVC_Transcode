@@ -2,7 +2,9 @@
 
 Tdarr classic plugin: Intel Arc/QSV transcode of non-HEVC video to 8-bit HEVC in MKV, downscaled to fit 720p. Targets a bitrate derived from the source so output doesn't grow larger than the input.
 
-Settings are documented in the plugin's tooltips inside Tdarr. What gets skipped, errored or encoded: [docs/BEHAVIOR.md](docs/BEHAVIOR.md).
+**Install:** copy [`Tdarr_Plugin_local_QSV_HEVC_MKV_720p.js`](Tdarr_Plugin_local_QSV_HEVC_MKV_720p.js) to `Plugins/Local/` on the Tdarr server, under exactly that name ([details](docs/BEHAVIOR.md#install)). Settings are documented in the plugin's tooltips inside Tdarr.
+
+What gets skipped, errored or encoded, and what differs from the original: [docs/BEHAVIOR.md](docs/BEHAVIOR.md).
 
 ## Thanks
 

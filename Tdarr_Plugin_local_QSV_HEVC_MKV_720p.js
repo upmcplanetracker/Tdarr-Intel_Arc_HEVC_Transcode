@@ -12,6 +12,9 @@
  *    (only formats MKV cannot hold are converted: mov_text/eia_608 -> srt, pcm_bluray etc. -> PCM)
  *  - skip  = file deliberately left as is; throw = Tdarr marks it errored and keeps the original
  *
+ * v2.10: file renamed to match the plugin id, because Tdarr loads "<id>.js"; an output without any video
+ *        stream is now an error too, instead of a skip that lets it replace the original.
+ *
  * v2.09: no change to the plugin; Trivy scans the repo on every change and once a week.
  *
  * v2.08: shortened-output check compares the video stream itself, so an encode that lost (part of) the
@@ -37,7 +40,7 @@ const details = () => ({
     Description: 'Skips HEVC already within the size cap. Converts other video (and oversized HEVC) to MKV/8-bit HEVC with Intel QSV, '
         + 'downscales to fit 1280x720, targets a bitrate derived from the source so output cannot balloon, '
         + 'and copies audio/subs.\n\n',
-    Version: '2.09',
+    Version: '2.10',
     Tags: 'pre-processing,ffmpeg,video only,h265,intel qsv,configurable',
 
     Inputs: [
@@ -274,6 +277,9 @@ const assertNotShortened = (file, otherArguments) => {
 
     const oldVideo = pickVideo(original.ffProbeData.streams || []);
     const newVideo = pickVideo(file.ffProbeData.streams);
+    if (oldVideo && !newVideo) {
+        throw new Error('Output has no video stream, but the original has one. Original kept.');
+    }
     let before = oldVideo ? streamDuration(oldVideo) : null;
     let after = newVideo ? streamDuration(newVideo) : null;
     if (after === 0) {
@@ -358,13 +364,12 @@ const plugin = (file, librarySettings, rawInputs, otherArguments) => {
     };
 
     const streams = probeStreams(file);
+    assertNotShortened(file, otherArguments);
     const video = pickVideo(streams);
     if (!video) {
         response.infoLog += 'No video stream found, skipping.\n';
         return response;
     }
-
-    assertNotShortened(file, otherArguments);
 
     const { bitrateRatio, minKbps } = inputs;
     const quality = Math.round(inputs.globalQuality);
