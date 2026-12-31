@@ -12,6 +12,8 @@
  *    (only formats MKV cannot hold are converted: mov_text/eia_608 -> srt, pcm_bluray etc. -> PCM)
  *  - skip  = file deliberately left as is; throw = Tdarr marks it errored and keeps the original
  *
+ * v2.11: no change to the plugin; a weekly look at the original opens an issue here when it changes.
+ *
  * v2.10: file renamed to match the plugin id, because Tdarr loads "<id>.js"; an output without any video
  *        stream is now an error too, instead of a skip that lets it replace the original.
  *
@@ -40,7 +42,7 @@ const details = () => ({
     Description: 'Skips HEVC already within the size cap. Converts other video (and oversized HEVC) to MKV/8-bit HEVC with Intel QSV, '
         + 'downscales to fit 1280x720, targets a bitrate derived from the source so output cannot balloon, '
         + 'and copies audio/subs.\n\n',
-    Version: '2.10',
+    Version: '2.11',
     Tags: 'pre-processing,ffmpeg,video only,h265,intel qsv,configurable',
 
     Inputs: [
