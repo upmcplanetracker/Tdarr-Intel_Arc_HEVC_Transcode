@@ -42,7 +42,7 @@ const details = () => ({
     Description: 'Skips HEVC already within the size cap. Converts other video (and oversized HEVC) to MKV/8-bit HEVC with Intel QSV, '
         + 'downscales to fit 1280x720, targets a bitrate derived from the source so output cannot balloon, '
         + 'and copies audio/subs.\n\n',
-    Version: '2.11',
+    Version: '2.12',
     Tags: 'pre-processing,ffmpeg,video only,h265,intel qsv,configurable',
 
     Inputs: [
