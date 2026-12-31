@@ -30,10 +30,10 @@ delete it.
 
 ## Changes from the original
 
-Compared with [cybr1d-cybr1d's version 1.00](https://github.com/cybr1d-cybr1d/Tdarr-Intel_Arc_HEVC_Transcode) (August 2025),
+Compared with [cybr1d-cybr1d's version 1.00](https://github.com/cybr1d-cybr1d/Tdarr-Intel_Arc_HEVC_Transcode) (August 2025, commit `4d6e9c2`, its newest on December 30, 2026),
 which re-encodes at a fixed quality (`globalQuality`):
 
-| | Original | This fork (2.10) |
+| | Original | This fork (2.11) |
 |---|---|---|
 | Size of the picture | Unchanged | Scaled down to fit `maxWidth` x `maxHeight` (720p) |
 | Rate control | Fixed quality | Bitrate derived from the source, so files get smaller; fixed quality still possible |
@@ -42,6 +42,9 @@ which re-encodes at a fixed quality (`globalQuality`):
 | Streams MKV cannot hold | | Converted, or an error before anything is written |
 | Safety | | Checks the scan, the source file, name collisions and the finished output |
 | Second "Alt" plugin | Yes | Removed |
+
+Every Monday, [a workflow](../.github/workflows/upstream.yml) opens an issue here if the original has changed since. After comparing,
+set `COMPARED` in that file.
 
 ## Limits
 
